@@ -1,0 +1,152 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String         @id @default(cuid())
+  name         String
+  email        String         @unique
+  passwordHash String
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  memberships  Membership[]
+  projects     Project[]
+}
+
+model Organization {
+  id        String       @id @default(cuid())
+  name      String
+  plan      String       @default("free")
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  memberships Membership[]
+  projects    Project[]
+}
+
+model Membership {
+  userId         String
+  organizationId String
+  role           String   @default("member")
+  createdAt      DateTime @default(now())
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@id([userId, organizationId])
+}
+
+model Project {
+  id              String          @id @default(cuid())
+  organizationId  String
+  name            String
+  description     String          @default("")
+  status          String          @default("draft")
+  complexityScore Float           @default(0)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  createdById     String
+
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy      User            @relation(fields: [createdById], references: [id])
+  requirements   Requirement[]
+  conversations Conversation[]
+  architectures  Architecture[]
+  costEstimates  CostEstimate[]
+  risks          Risk[]
+  reports        Report[]
+}
+
+model Requirement {
+  id             String   @id @default(cuid())
+  projectId      String
+  content        String
+  analysisResult String?
+  createdAt      DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model Conversation {
+  id        String    @id @default(cuid())
+  projectId String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  project  Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  messages Message[]
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  role           String
+  content        String
+  createdAt      DateTime     @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+}
+
+model Architecture {
+  id             String   @id @default(cuid())
+  projectId      String
+  version        Int      @default(1)
+  name           String   @default("Opción 1")
+  frontend       String
+  frontendReason String   @default("")
+  backend        String
+  backendReason  String   @default("")
+  database       String
+  databaseReason String   @default("")
+  infrastructure String
+  infraReason    String   @default("")
+  reasoning      String   @default("")
+  selected       Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, version])
+}
+
+model CostEstimate {
+  id                String   @id @default(cuid())
+  projectId         String
+  developmentCost   Float
+  infrastructureCost Float
+  maintenanceCost   Float
+  confidenceScore   Float
+  assumptions       String   @default("{}")
+  createdAt         DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model Risk {
+  id                   String   @id @default(cuid())
+  projectId            String
+  overall              String
+  technicalComplexity  String
+  security             String
+  dependencies         String
+  scalability          String
+  details              String   @default("{}")
+  createdAt            DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model Report {
+  id        String   @id @default(cuid())
+  projectId String
+  content   String
+  createdAt DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
